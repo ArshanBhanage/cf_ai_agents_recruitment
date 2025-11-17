@@ -1,238 +1,117 @@
-# 🤖 Chat Agent Starter Kit
+# cf_ai_recruitment_agent 🤖
 
-![npm i agents command](./npm-agents-banner.svg)
+> An AI-powered recruitment assistant for finding ideal candidates for the Cloudflare team, built with Cloudflare Workers AI, Agents, and Llama 3.3
 
-<a href="https://deploy.workers.cloudflare.com/?url=https://github.com/cloudflare/agents-starter"><img src="https://deploy.workers.cloudflare.com/button" alt="Deploy to Cloudflare"/></a>
+## 📋 Project Overview
 
-A starter template for building AI-powered chat agents using Cloudflare's Agent platform, powered by [`agents`](https://www.npmjs.com/package/agents). This project provides a foundation for creating interactive chat experiences with AI, complete with a modern UI and tool integration capabilities.
+This AI-powered application helps recruit top engineering talent for Cloudflare by:
+- **Evaluating candidates** against specific job requirements
+- **Searching and filtering** candidates by skills, experience, and location
+- **Scheduling interviews** with intelligent coordination
+- **Generating job descriptions** tailored to Cloudflare's culture
+- **Assessing technical skills** with detailed breakdowns
+- **Analyzing cultural fit** with Cloudflare's values
 
-## Features
+## 🏗️ Architecture
 
-- 💬 Interactive chat interface with AI
-- 🛠️ Built-in tool system with human-in-the-loop confirmation
-- 📅 Advanced task scheduling (one-time, delayed, and recurring via cron)
-- 🌓 Dark/Light theme support
-- ⚡️ Real-time streaming responses
-- 🔄 State management and chat history
-- 🎨 Modern, responsive UI
+The application implements all required components for the Cloudflare AI assignment:
 
-## Prerequisites
+### 1. **LLM Integration** ✅
+- **Model**: Llama 3.3 70B Instruct (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`)
+- **Provider**: Cloudflare Workers AI
+- **Usage**: Natural language understanding for recruitment queries and candidate evaluation
 
-- Cloudflare account
-- OpenAI API key
+### 2. **Workflow & Coordination** ✅
+- **Durable Objects**: Persistent chat sessions with state management
+- **Agents Framework**: Orchestrates AI interactions, tool calls, and scheduling
+- **Task Scheduling**: Built-in support for interview reminders and follow-ups
 
-## Quick Start
+### 3. **User Input** ✅
+- **Interface**: Real-time chat UI built with React and Vite
+- **Interaction**: Natural language conversations with the AI recruiter
+- **Tools**: Human-in-the-loop confirmations for critical decisions
 
-1. Create a new project:
+### 4. **Memory & State** ✅
+- **Chat History**: Persistent conversation storage via Durable Objects
+- **Candidate Database**: In-memory candidate profiles (hardcoded for demo)
+- **Session State**: Maintains context across multiple interactions
 
-```bash
-npx create-cloudflare@latest --template cloudflare/agents-starter
-```
+## 🚀 Quick Start
 
-2. Install dependencies:
+### Prerequisites
+- Node.js 18+ 
+- Cloudflare account (free tier works)
 
+### Installation & Running
+
+1. **Install dependencies**:
 ```bash
 npm install
 ```
 
-3. Set up your environment:
-
-Create a `.dev.vars` file:
-
-```env
-OPENAI_API_KEY=your_openai_api_key
-```
-
-4. Run locally:
-
+2. **Run locally**:
 ```bash
-npm start
+npm run dev
 ```
 
-5. Deploy:
+The application will be available at `http://localhost:5173`
 
+3. **Deploy to Cloudflare**:
 ```bash
 npm run deploy
 ```
 
-## Project Structure
+## 🎯 Features & Usage Examples
 
-```
-├── src/
-│   ├── app.tsx        # Chat UI implementation
-│   ├── server.ts      # Chat agent logic
-│   ├── tools.ts       # Tool definitions
-│   ├── utils.ts       # Helper functions
-│   └── styles.css     # UI styling
-```
+### Try These Commands:
 
-## Customization Guide
+- "Show me all candidates in the database"
+- "Find candidates with edge computing experience"
+- "Evaluate Sarah Chen for a Full Stack Engineer role"
+- "Schedule a technical interview with Marcus Rodriguez"
+- "Generate a job description for ML Engineer"
+- "Check cultural fit for Emily Watson"
 
-### Adding New Tools
+## 📊 Candidate Database
 
-Add new tools in `tools.ts` using the tool builder:
+Includes 5 diverse candidates:
+1. **Sarah Chen** - Full Stack Engineer (San Francisco) - Score: 92/100
+2. **Marcus Rodriguez** - Backend Engineer (Austin) - Score: 95/100
+3. **Emily Watson** - ML Engineer (London) - Score: 89/100
+4. **David Kim** - Real-time Systems Engineer (Seattle) - Score: 90/100
+5. **Priya Patel** - Security Engineer (Remote - India) - Score: 94/100
 
-```ts
-// Example of a tool that requires confirmation
-const searchDatabase = tool({
-  description: "Search the database for user records",
-  parameters: z.object({
-    query: z.string(),
-    limit: z.number().optional()
-  })
-  // No execute function = requires confirmation
-});
+## 🛠️ Technical Stack
 
-// Example of an auto-executing tool
-const getCurrentTime = tool({
-  description: "Get current server time",
-  parameters: z.object({}),
-  execute: async () => new Date().toISOString()
-});
+- **Frontend**: React 19, TypeScript, Vite, TailwindCSS
+- **Backend**: Cloudflare Workers, Durable Objects
+- **AI/LLM**: Workers AI with Llama 3.3 70B
+- **Framework**: Cloudflare Agents SDK
 
-// Scheduling tool implementation
-const scheduleTask = tool({
-  description:
-    "schedule a task to be executed at a later time. 'when' can be a date, a delay in seconds, or a cron pattern.",
-  parameters: z.object({
-    type: z.enum(["scheduled", "delayed", "cron"]),
-    when: z.union([z.number(), z.string()]),
-    payload: z.string()
-  }),
-  execute: async ({ type, when, payload }) => {
-    // ... see the implementation in tools.ts
-  }
-});
-```
+## 🔧 No API Keys Required! 🎉
 
-To handle tool confirmations, add execution functions to the `executions` object:
+This application uses Cloudflare Workers AI - no external API keys needed!
 
-```typescript
-export const executions = {
-  searchDatabase: async ({
-    query,
-    limit
-  }: {
-    query: string;
-    limit?: number;
-  }) => {
-    // Implementation for when the tool is confirmed
-    const results = await db.search(query, limit);
-    return results;
-  }
-  // Add more execution handlers for other tools that require confirmation
-};
-```
+## 📚 Documentation
 
-Tools can be configured in two ways:
+- See `PROMPTS.md` for all AI prompts used in development
+- Check `src/tools.ts` for candidate database and recruitment tools
+- Review `src/server.ts` for Llama 3.3 integration
 
-1. With an `execute` function for automatic execution
-2. Without an `execute` function, requiring confirmation and using the `executions` object to handle the confirmed action. NOTE: The keys in `executions` should match `toolsRequiringConfirmation` in `app.tsx`.
+## 📝 Assignment Requirements Met
 
-### Use a different AI model provider
+- ✅ **LLM**: Llama 3.3 70B on Cloudflare Workers AI
+- ✅ **Workflow/Coordination**: Durable Objects + Agents framework
+- ✅ **User Input**: Real-time chat interface
+- ✅ **Memory/State**: Persistent conversation history
+- ✅ **Repository**: Named with cf_ai_ prefix
+- ✅ **Documentation**: README.md with running instructions
+- ✅ **AI Prompts**: PROMPTS.md documenting all prompts used
 
-The starting [`server.ts`](https://github.com/cloudflare/agents-starter/blob/main/src/server.ts) implementation uses the [`ai-sdk`](https://sdk.vercel.ai/docs/introduction) and the [OpenAI provider](https://sdk.vercel.ai/providers/ai-sdk-providers/openai), but you can use any AI model provider by:
+## 🤝 License
 
-1. Installing an alternative AI provider for the `ai-sdk`, such as the [`workers-ai-provider`](https://sdk.vercel.ai/providers/community-providers/cloudflare-workers-ai) or [`anthropic`](https://sdk.vercel.ai/providers/ai-sdk-providers/anthropic) provider:
-2. Replacing the AI SDK with the [OpenAI SDK](https://github.com/openai/openai-node)
-3. Using the Cloudflare [Workers AI + AI Gateway](https://developers.cloudflare.com/ai-gateway/providers/workersai/#workers-binding) binding API directly
+MIT License
 
-For example, to use the [`workers-ai-provider`](https://sdk.vercel.ai/providers/community-providers/cloudflare-workers-ai), install the package:
+---
 
-```sh
-npm install workers-ai-provider
-```
-
-Add an `ai` binding to `wrangler.jsonc`:
-
-```jsonc
-// rest of file
-  "ai": {
-    "binding": "AI"
-  }
-// rest of file
-```
-
-Replace the `@ai-sdk/openai` import and usage with the `workers-ai-provider`:
-
-```diff
-// server.ts
-// Change the imports
-- import { openai } from "@ai-sdk/openai";
-+ import { createWorkersAI } from 'workers-ai-provider';
-
-// Create a Workers AI instance
-+ const workersai = createWorkersAI({ binding: env.AI });
-
-// Use it when calling the streamText method (or other methods)
-// from the ai-sdk
-- const model = openai("gpt-4o-2024-11-20");
-+ const model = workersai("@cf/deepseek-ai/deepseek-r1-distill-qwen-32b")
-```
-
-Commit your changes and then run the `agents-starter` as per the rest of this README.
-
-### Modifying the UI
-
-The chat interface is built with React and can be customized in `app.tsx`:
-
-- Modify the theme colors in `styles.css`
-- Add new UI components in the chat container
-- Customize message rendering and tool confirmation dialogs
-- Add new controls to the header
-
-### Example Use Cases
-
-1. **Customer Support Agent**
-   - Add tools for:
-     - Ticket creation/lookup
-     - Order status checking
-     - Product recommendations
-     - FAQ database search
-
-2. **Development Assistant**
-   - Integrate tools for:
-     - Code linting
-     - Git operations
-     - Documentation search
-     - Dependency checking
-
-3. **Data Analysis Assistant**
-   - Build tools for:
-     - Database querying
-     - Data visualization
-     - Statistical analysis
-     - Report generation
-
-4. **Personal Productivity Assistant**
-   - Implement tools for:
-     - Task scheduling with flexible timing options
-     - One-time, delayed, and recurring task management
-     - Task tracking with reminders
-     - Email drafting
-     - Note taking
-
-5. **Scheduling Assistant**
-   - Build tools for:
-     - One-time event scheduling using specific dates
-     - Delayed task execution (e.g., "remind me in 30 minutes")
-     - Recurring tasks using cron patterns
-     - Task payload management
-     - Flexible scheduling patterns
-
-Each use case can be implemented by:
-
-1. Adding relevant tools in `tools.ts`
-2. Customizing the UI for specific interactions
-3. Extending the agent's capabilities in `server.ts`
-4. Adding any necessary external API integrations
-
-## Learn More
-
-- [`agents`](https://github.com/cloudflare/agents/blob/main/packages/agents/README.md)
-- [Cloudflare Agents Documentation](https://developers.cloudflare.com/agents/)
-- [Cloudflare Workers Documentation](https://developers.cloudflare.com/workers/)
-
-## License
-
-MIT
+**Built with ❤️ using Cloudflare Workers AI and Agents**

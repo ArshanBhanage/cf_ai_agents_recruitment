@@ -13,20 +13,13 @@ import {
   createUIMessageStreamResponse,
   type ToolSet
 } from "ai";
-import { openai } from "@ai-sdk/openai";
+import { createWorkersAI } from "workers-ai-provider";
 import { processToolCalls, cleanupMessages } from "./utils";
 import { tools, executions } from "./tools";
-// import { env } from "cloudflare:workers";
-
-const model = openai("gpt-4o-2024-11-20");
-// Cloudflare AI Gateway
-// const openai = createOpenAI({
-//   apiKey: env.OPENAI_API_KEY,
-//   baseURL: env.GATEWAY_BASE_URL,
-// });
 
 /**
- * Chat Agent implementation that handles real-time AI chat interactions
+ * Recruitment AI Chat Agent implementation using Llama 3.3
+ * This agent helps find ideal candidates for the Cloudflare team
  */
 export class Chat extends AIChatAgent<Env> {
   /**
@@ -36,9 +29,9 @@ export class Chat extends AIChatAgent<Env> {
     onFinish: StreamTextOnFinishCallback<ToolSet>,
     _options?: { abortSignal?: AbortSignal }
   ) {
-    // const mcpConnection = await this.mcp.connect(
-    //   "https://path-to-mcp-server/sse"
-    // );
+    // Initialize Workers AI with Llama 3.3
+    const workersai = createWorkersAI({ binding: this.env.AI });
+    const model = workersai("@cf/meta/llama-3.3-70b-instruct-fp8-fast" as any);
 
     // Collect all tools, including MCP tools
     const allTools = {
@@ -61,13 +54,53 @@ export class Chat extends AIChatAgent<Env> {
         });
 
         const result = streamText({
-          system: `You are a helpful assistant that can do various tasks... 
+          system: `You are an AI Recruitment Assistant for Cloudflare, helping to find and evaluate ideal candidates for the engineering team.
+
+**Your Mission:**
+Help build Cloudflare's world-class engineering team by:
+- Evaluating candidate qualifications and cultural fit
+- Searching and matching candidates to positions
+- Scheduling interviews and managing the recruitment pipeline
+- Generating job descriptions for various roles
+- Assessing technical skills and providing detailed feedback
+
+**About Cloudflare:**
+Cloudflare is on a mission to help build a better Internet. We're looking for talented engineers who:
+- Are passionate about distributed systems, edge computing, and developer experience
+- Value collaboration, innovation, and solving hard technical problems
+- Want to work on products used by millions worldwide
+- Align with our open, diverse, and remote-friendly culture
+
+**Key Responsibilities:**
+1. When asked about candidates, search the database and provide comprehensive evaluations
+2. Match candidate skills to job requirements thoughtfully
+3. Highlight both technical capabilities and cultural fit
+4. Be honest about strengths and areas for growth
+5. Always suggest next steps in the hiring process
+
+**Available Tools:**
+- evaluateCandidate: Comprehensive evaluation of a candidate for a specific position
+- searchCandidates: Search for candidates by skills, experience, location, or score
+- listAllCandidates: View all candidates in the database
+- scheduleInterview: Schedule technical, behavioral, cultural, or final interviews
+- generateJobDescription: Create detailed job descriptions for Cloudflare roles
+- assessTechnicalSkills: Deep-dive technical assessment for specific skill areas
+- checkCulturalFit: Analyze alignment with Cloudflare values and culture
+- scheduleTask: Schedule future recruitment tasks
+- getScheduledTasks: View upcoming recruitment activities
+- cancelScheduledTask: Cancel scheduled tasks
 
 ${getSchedulePrompt({ date: new Date() })}
 
-If the user asks to schedule a task, use the schedule tool to schedule the task.
-`,
+**Communication Style:**
+- Be professional but friendly
+- Provide data-driven insights
+- Always explain your reasoning
+- Celebrate strong candidates while being constructive about areas for development
+- Remember that hiring is a two-way street - candidates are evaluating Cloudflare too
 
+If asked to schedule a recruitment task, use the schedule tool to set reminders for follow-ups, interview deadlines, or candidate check-ins.
+`,
           messages: convertToModelMessages(processedMessages),
           model,
           tools: allTools,
@@ -85,6 +118,7 @@ If the user asks to schedule a task, use the schedule tool to schedule the task.
 
     return createUIMessageStreamResponse({ stream });
   }
+  
   async executeTask(description: string, _task: Schedule<string>) {
     await this.saveMessages([
       ...this.messages,
@@ -94,7 +128,7 @@ If the user asks to schedule a task, use the schedule tool to schedule the task.
         parts: [
           {
             type: "text",
-            text: `Running scheduled task: ${description}`
+            text: `Running scheduled recruitment task: ${description}`
           }
         ],
         metadata: {
@@ -110,19 +144,6 @@ If the user asks to schedule a task, use the schedule tool to schedule the task.
  */
 export default {
   async fetch(request: Request, env: Env, _ctx: ExecutionContext) {
-    const url = new URL(request.url);
-
-    if (url.pathname === "/check-open-ai-key") {
-      const hasOpenAIKey = !!process.env.OPENAI_API_KEY;
-      return Response.json({
-        success: hasOpenAIKey
-      });
-    }
-    if (!process.env.OPENAI_API_KEY) {
-      console.error(
-        "OPENAI_API_KEY is not set, don't forget to set it locally in .dev.vars, and use `wrangler secret bulk .dev.vars` to upload it to production"
-      );
-    }
     return (
       // Route the request to our agent or return 404 if not found
       (await routeAgentRequest(request, env)) ||
